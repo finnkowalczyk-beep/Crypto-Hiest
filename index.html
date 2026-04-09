@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRYPTO HEIST</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --green: #00ff88; --red: #ff3366; --blue: #00cfff;
+    --yellow: #ffe600; --purple: #cc44ff; --orange: #ff8800;
+    --bg: #050a0e; --panel: #0a1420; --border: #1a3a2a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--green); font-family:'Share Tech Mono',monospace; min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,0.02) 2px,rgba(0,255,136,0.02) 4px); pointer-events:none; z-index:999; }
+  .scanline { position:fixed; top:0; left:0; right:0; height:4px; background:rgba(0,255,136,0.08); animation:scan 6s linear infinite; pointer-events:none; z-index:1000; }
+  @keyframes scan { from{top:0} to{top:100vh} }
+
+  .screen { display:none; }
+  .screen.active { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+
+  .logo { font-family:'Orbitron',sans-serif; font-size:clamp(2rem,8vw,4.5rem); font-weight:900; color:var(--green); text-shadow:0 0 30px var(--green),0 0 60px var(--green); letter-spacing:0.2em; text-align:center; animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{text-shadow:0 0 30px var(--green),0 0 60px var(--green)} 50%{text-shadow:0 0 50px var(--green),0 0 100px var(--green),0 0 150px var(--green)} }
+  .subtitle { color:#aaa; font-size:0.85rem; letter-spacing:0.3em; margin-top:8px; text-align:center; }
+
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:28px; width:100%; max-width:460px; margin-top:28px; position:relative; overflow:hidden; }
+  .panel::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--green),transparent); }
+  .panel-title { color:var(--green); font-size:0.7rem; letter-spacing:0.3em; margin-bottom:20px; opacity:0.7; }
+
+  input[type="text"] { width:100%; background:rgba(0,255,136,0.05); border:1px solid var(--border); border-radius:3px; color:var(--green); font-family:'Share Tech Mono',monospace; font-size:1rem; padding:12px 16px; outline:none; transition:border-color 0.2s,box-shadow 0.2s; margin-bottom:12px; }
+  input[type="text"]:focus { border-color:var(--green); box-shadow:0 0 12px rgba(0,255,136,0.2); }
+  input[type="text"]::placeholder { color:#2a4a3a; }
+
+  .btn { width:100%; background:transparent; border:1px solid var(--green); border-radius:3px; color:var(--green); font-family:'Orbitron',sans-serif; font-size:0.8rem; font-weight:700; letter-spacing:0.2em; padding:14px; cursor:pointer; transition:all 0.2s; margin-bottom:10px; position:relative; overflow:hidden; }
+  .btn::after { content:''; position:absolute; inset:0; background:var(--green); transform:scaleX(0); transform-origin:left; transition:transform 0.2s; z-index:-1; }
+  .btn:hover { color:var(--bg); } .btn:hover::after { transform:scaleX(1); }
+  .btn.blue { border-color:var(--blue); color:var(--blue); } .btn.blue::after { background:var(--blue); } .btn.blue:hover { color:var(--bg); }
+  .btn.yellow { border-color:var(--yellow); color:var(--yellow); } .btn.yellow::after { background:var(--yellow); } .btn.yellow:hover { color:var(--bg); }
+
+  .room-code { font-family:'Orbitron',sans-serif; font-size:2.5rem; font-weight:900; letter-spacing:0.4em; color:var(--yellow); text-shadow:0 0 20px var(--yellow); text-align:center; margin:10px 0; }
+  .player-list { list-style:none; }
+  .player-list li { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.95rem; }
+  .player-list li .dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); flex-shrink:0; }
+  .player-list li .host-tag { color:var(--yellow); font-size:0.65rem; letter-spacing:0.2em; margin-left:auto; }
+
+  select { width:100%; background:rgba(0,255,136,0.05); border:1px solid var(--border); border-radius:3px; color:var(--green); font-family:'Share Tech Mono',monospace; font-size:1rem; padding:12px 16px; outline:none; margin-bottom:12px; cursor:pointer; }
+  select option { background:var(--bg); }
+  .divider { color:#2a4a3a; text-align:center; margin:8px 0; font-size:0.75rem; }
+
+  #gameScreen { padding:10px; justify-content:flex-start; }
+  .hud { display:flex; justify-content:space-between; align-items:center; width:100%; max-width:960px; padding:10px 16px; background:var(--panel); border:1px solid var(--border); border-radius:4px; margin-bottom:12px; }
+  .hud-timer { font-family:'Orbitron',sans-serif; font-size:1.5rem; font-weight:700; color:var(--yellow); text-shadow:0 0 12px var(--yellow); }
+  .hud-name { font-size:0.75rem; opacity:0.6; letter-spacing:0.15em; }
+  .hud-money { font-family:'Orbitron',sans-serif; font-size:1.1rem; color:var(--green); text-shadow:0 0 10px var(--green); }
+
+  .game-area { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; max-width:960px; }
+  .left-col,.right-col { display:flex; flex-direction:column; gap:12px; }
+
+  #flappyCanvas { width:100%; border:1px solid var(--border); border-radius:4px; background:#071218; cursor:pointer; display:block; image-rendering:pixelated; }
+  .canvas-label { font-size:0.65rem; letter-spacing:0.2em; opacity:0.5; margin-bottom:4px; }
+  .flappy-wrap { position:relative; overflow:hidden; }
+
+  .leaderboard { background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:14px; }
+  .lb-title { font-size:0.65rem; letter-spacing:0.3em; opacity:0.5; margin-bottom:10px; }
+  .lb-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:0.85rem; }
+  .lb-row .rank { color:#555; width:18px; text-align:right; font-size:0.7rem; }
+  .lb-row .lb-name { flex:1; }
+  .lb-row .lb-money { color:var(--green); font-family:'Orbitron',sans-serif; font-size:0.75rem; }
+  .lb-row.me .lb-name { color:var(--yellow); }
+  .lb-row.me .lb-money { color:var(--yellow); text-shadow:0 0 8px var(--yellow); }
+
+  .spin-panel { background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:14px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .spin-panel-title { font-size:0.65rem; letter-spacing:0.3em; opacity:0.5; align-self:flex-start; }
+  .wheel-wrap { position:relative; width:210px; height:210px; }
+  #wheelCanvas { display:block; }
+  .wheel-pointer { position:absolute; top:-12px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:10px solid transparent; border-right:10px solid transparent; border-top:18px solid var(--yellow); filter:drop-shadow(0 0 6px var(--yellow)); }
+  .spin-btn { background:transparent; border:2px solid var(--yellow); border-radius:4px; color:var(--yellow); font-family:'Orbitron',sans-serif; font-size:0.8rem; font-weight:700; letter-spacing:0.12em; padding:12px 20px; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; width:100%; }
+  .spin-btn::after { content:''; position:absolute; inset:0; background:var(--yellow); transform:scaleX(0); transform-origin:left; transition:transform 0.2s; z-index:-1; }
+  .spin-btn:hover:not(:disabled) { color:var(--bg); } .spin-btn:hover:not(:disabled)::after { transform:scaleX(1); }
+  .spin-btn:disabled { opacity:0.35; cursor:not-allowed; }
+  .spin-result { font-size:0.78rem; text-align:center; min-height:22px; font-family:'Orbitron',sans-serif; letter-spacing:0.08em; }
+  @keyframes pop { 0%{transform:scale(0.7);opacity:0} 60%{transform:scale(1.12)} 100%{transform:scale(1);opacity:1} }
+  .pop { animation:pop 0.4s ease forwards; }
+
+  .log { background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:10px 14px; max-height:110px; overflow-y:auto; }
+  .log-title { font-size:0.6rem; letter-spacing:0.3em; opacity:0.4; margin-bottom:6px; }
+  .log-entry { font-size:0.72rem; color:#666; padding:2px 0; }
+  .log-entry span { color:var(--green); }
+  .log-entry.bad span { color:var(--red); }
+  .log-entry.warn span { color:var(--yellow); }
+
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.88); display:none; align-items:center; justify-content:center; z-index:500; }
+  .modal-overlay.active { display:flex; }
+  .modal { background:var(--panel); border:1px solid var(--green); border-radius:6px; padding:28px; max-width:340px; width:90%; text-align:center; box-shadow:0 0 40px rgba(0,255,136,0.15); position:relative; }
+  .modal::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--green),transparent); }
+  .modal h3 { font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700; letter-spacing:0.2em; margin-bottom:6px; }
+  .modal .sub { color:#888; font-size:0.75rem; margin-bottom:18px; }
+  .target-list { display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; }
+  .target-btn { background:rgba(0,255,136,0.05); border:1px solid var(--border); border-radius:3px; color:var(--green); font-family:'Share Tech Mono',monospace; font-size:0.9rem; padding:12px 16px; cursor:pointer; transition:all 0.2s; display:flex; justify-content:space-between; align-items:center; }
+  .target-btn:hover { border-color:var(--green); background:rgba(0,255,136,0.1); }
+  .target-btn .t-money { color:#555; font-size:0.75rem; }
+
+  .distraction { position:absolute; pointer-events:none; animation:distract 2.2s linear forwards; z-index:10; }
+  @keyframes distract { from{opacity:1;left:-40px} to{opacity:0;left:110%} }
+
+  .podium { display:flex; align-items:flex-end; justify-content:center; gap:8px; margin:24px 0; flex-wrap:wrap; }
+  .podium-spot { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .podium-bar { width:70px; background:var(--panel); border:1px solid var(--border); border-radius:3px 3px 0 0; display:flex; align-items:flex-end; justify-content:center; padding-bottom:8px; font-family:'Orbitron',sans-serif; font-size:0.7rem; color:#555; }
+  .podium-bar.p1 { height:100px; border-color:var(--yellow); color:var(--yellow); }
+  .podium-bar.p2 { height:75px; border-color:#aaa; color:#aaa; }
+  .podium-bar.p3 { height:55px; border-color:#a0522d; color:#a0522d; }
+  .podium-bar.prest { height:40px; }
+  .podium-name { font-size:0.65rem; text-align:center; max-width:70px; word-break:break-all; }
+  .podium-money { font-family:'Orbitron',sans-serif; font-size:0.7rem; color:var(--green); }
+  .end-rank { font-size:0.85rem; color:#aaa; text-align:center; }
+  .end-rank span { color:var(--yellow); }
+
+  .error-msg { color:var(--red); font-size:0.75rem; text-align:center; margin-top:6px; min-height:18px; }
+  .msg { font-size:0.75rem; color:#555; text-align:center; margin-top:8px; }
+  .blink { animation:blink 1s step-end infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<div id="lobbyScreen" class="screen active">
+  <div class="logo">CRYPTO HEIST</div>
+  <div class="subtitle">MULTIPLAYER BANK CRACKING SIM</div>
+  <div class="panel">
+    <div class="panel-title">// ENTER OPERATIVE NAME</div>
+    <input type="text" id="playerName" placeholder="your_alias" maxlength="16">
+    <div class="error-msg" id="nameError"></div>
+    <div class="panel-title" style="margin-top:14px;">// SELECT DURATION</div>
+    <select id="durationSelect">
+      <option value="300">5 MINUTES</option>
+      <option value="420">7 MINUTES</option>
+      <option value="600">10 MINUTES</option>
+    </select>
+    <button class="btn" onclick="createRoom()">CREATE ROOM</button>
+    <div class="divider">— OR —</div>
+    <input type="text" id="joinCode" placeholder="ROOM CODE" maxlength="6" style="text-transform:uppercase;letter-spacing:0.3em;">
+    <button class="btn blue" onclick="joinRoom()">JOIN ROOM</button>
+    <div class="error-msg" id="joinError"></div>
+  </div>
+</div>
+
+<div id="waitingScreen" class="screen">
+  <div class="logo" style="font-size:2rem;">WAITING ROOM</div>
+  <div class="panel">
+    <div class="panel-title">// SHARE THIS CODE</div>
+    <div class="room-code" id="displayCode">----</div>
+    <div class="panel-title" style="margin-top:20px;">// OPERATIVES ONLINE</div>
+    <ul class="player-list" id="playerList"></ul>
+    <div class="msg" style="margin-top:12px;">Need 2–10 players to start</div>
+    <div id="hostControls" style="display:none;margin-top:14px;">
+      <button class="btn yellow" id="startBtn" onclick="startGame()" disabled>START MISSION</button>
+    </div>
+    <div id="guestWait" class="msg" style="display:none;">Waiting for host<span class="blink">_</span></div>
+  </div>
+</div>
+
+<div id="gameScreen" class="screen">
+  <div class="hud">
+    <div>
+      <div class="hud-name" id="hudName">OPERATIVE</div>
+      <div class="hud-money" id="hudMoney">$0</div>
+    </div>
+    <div class="hud-timer" id="hudTimer">05:00</div>
+    <div style="text-align:right;">
+      <div class="hud-name">TAP CANVAS TO FLAP</div>
+      <div style="font-size:0.7rem;opacity:0.4;">$50 PER PIPE</div>
+    </div>
+  </div>
+  <div class="game-area">
+    <div class="left-col">
+      <div>
+        <div class="canvas-label">// INCOME TERMINAL — FLAPPY COIN</div>
+        <div class="flappy-wrap" id="flappyWrap">
+          <canvas id="flappyCanvas" width="400" height="240" onclick="flap()"></canvas>
+        </div>
+      </div>
+      <div class="log">
+        <div class="log-title">// ACTIVITY LOG</div>
+        <div id="logEntries"></div>
+      </div>
+    </div>
+    <div class="right-col">
+      <div class="leaderboard">
+        <div class="lb-title">// LEADERBOARD</div>
+        <div id="lbRows"></div>
+      </div>
+      <div class="spin-panel">
+        <div class="spin-panel-title">// HACK WHEEL — $150 PER SPIN</div>
+        <div class="wheel-wrap">
+          <canvas id="wheelCanvas" width="210" height="210"></canvas>
+          <div class="wheel-pointer"></div>
+        </div>
+        <div class="spin-result" id="spinResult" style="color:#555;">— SPIN TO HACK —</div>
+        <button class="spin-btn" id="spinBtn" onclick="buySpin()">🎰 BUY SPIN — $150</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="endScreen" class="screen">
+  <div class="logo" style="font-size:2rem;">MISSION COMPLETE</div>
+  <div class="panel" style="max-width:600px;">
+    <div class="panel-title">// FINAL STANDINGS</div>
+    <div class="podium" id="podium"></div>
+    <div id="rankMsg" class="end-rank" style="margin-bottom:10px;"></div>
+    <button class="btn" style="margin-top:10px;" onclick="resetGame()">PLAY AGAIN</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="targetModal">
+  <div class="modal">
+    <h3 id="targetModalTitle">CHOOSE TARGET</h3>
+    <div class="sub" id="targetModalSub"></div>
+    <div class="target-list" id="targetList"></div>
+    <button class="btn" style="margin-top:14px;padding:10px;" onclick="closeTargetModal()">CANCEL</button>
+  </div>
+</div>
+
+<script>
+const OUTCOMES = [
+  { id:'steal',    short:'STEAL',    pct:10, color:'#ff3366', needsTarget:true  },
+  { id:'swap',     short:'SWAP',     pct:5,  color:'#00cfff', needsTarget:true  },
+  { id:'distract', short:'DISTRACT', pct:20, color:'#9933ff', needsTarget:true  },
+  { id:'triple',   short:'TRIPLE',   pct:5,  color:'#ff8800', needsTarget:false },
+  { id:'double',   short:'DOUBLE',   pct:10, color:'#00cc66', needsTarget:false },
+  { id:'bust',     short:'BUST',     pct:1,  color:'#330011', needsTarget:false },
+  { id:'grand',    short:'+$1K',     pct:4,  color:'#ffe600', needsTarget:false },
+  { id:'respin',   short:'RESPIN',   pct:20, color:'#0088ff', needsTarget:false },
+  { id:'nothing',  short:'NOPE',     pct:25, color:'#111a11', needsTarget:false },
+];
+let cumulative=[],acc=0;
+for(const o of OUTCOMES){ acc+=o.pct; cumulative.push({...o,cum:acc}); }
+
+const DISTRACTORS=['🦆','💀','🌀','👁️','⚡','🔥','💣','🕵️','🛸','🐍','⚠️','🔴','👾','🤖'];
+
+let roomCode='',myId='',myName='',isHost=false,gameDuration=300;
+let gameState=null,gameInterval=null,channel=null,stateKey='';
+let flappyState=null,flappyLoop=null;
+let spinning=false,pendingOutcome=null,distractActive=false;
+
+const $=id=>document.getElementById(id);
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); }
+function fmt(s){ const m=Math.floor(s/60),ss=s%60; return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`; }
+function fmtM(n){ return '$'+Math.max(0,Math.floor(n)).toLocaleString(); }
+function genCode(){ return Math.random().toString(36).substr(2,6).toUpperCase(); }
+function genId(){ return Math.random().toString(36).substr(2,12); }
+function saveState(){ localStorage.setItem(stateKey,JSON.stringify(gameState)); }
+function broadcast(msg){ if(channel) channel.postMessage(msg); }
+function addLog(msg,type=''){
+  const e=document.createElement('div');
+  e.className='log-entry'+(type?' '+type:''); e.innerHTML=msg;
+  $('logEntries').prepend(e);
+  while($('logEntries').children.length>25) $('logEntries').lastChild.remove();
+}
+
+function createRoom(){
+  const name=$('playerName').value.trim();
+  if(!name){$('nameError').textContent='Enter a name first.';return;}
+  $('nameError').textContent='';
+  myId=genId(); myName=name; isHost=true;
+  roomCode=genCode(); gameDuration=parseInt($('durationSelect').value);
+  stateKey='CH_'+roomCode;
+  gameState={ phase:'waiting', duration:gameDuration, timeLeft:gameDuration, players:{ [myId]:{ name:myName, money:0, isHost:true } } };
+  saveState();
+  channel=new BroadcastChannel(stateKey); channel.onmessage=onMsg;
+  $('displayCode').textContent=roomCode; renderWaiting(); show('waitingScreen');
+}
+
+function joinRoom(){
+  const name=$('playerName').value.trim(), code=$('joinCode').value.trim().toUpperCase();
+  if(!name){$('joinError').textContent='Enter a name first.';return;}
+  if(code.length<4){$('joinError').textContent='Enter a valid room code.';return;}
+  $('joinError').textContent='';
+  stateKey='CH_'+code;
+  const raw=localStorage.getItem(stateKey);
+  if(!raw){$('joinError').textContent='Room not found.';return;}
+  gameState=JSON.parse(raw);
+  if(gameState.phase!=='waiting'){$('joinError').textContent='Game already started.';return;}
+  if(Object.keys(gameState.players).length>=10){$('joinError').textContent='Room full (max 10).';return;}
+  myId=genId(); myName=name; isHost=false; roomCode=code;
+  gameState.players[myId]={ name:myName, money:0, isHost:false };
+  saveState();
+  channel=new BroadcastChannel(stateKey); channel.onmessage=onMsg;
+  broadcast({type:'joined'});
+  $('displayCode').textContent=roomCode;
+  $('hostControls').style.display='none'; $('guestWait').style.display='block';
+  renderWaiting(); show('waitingScreen');
+}
+
+function onMsg(e){
+  const raw=localStorage.getItem(stateKey);
+  if(raw) gameState=JSON.parse(raw);
+  const d=e.data;
+  if(d.type==='joined') renderWaiting();
+  if(d.type==='start') { gameState=JSON.parse(raw); startLocalGame(); }
+  if(d.type==='update') renderGame();
+  if(d.type==='distract'&&d.target===myId) triggerDistract();
+  if(d.type==='end') { gameState=JSON.parse(raw); stopFlappy(); clearInterval(gameInterval); showEnd(); }
+}
+
+function renderWaiting(){
+  if(!gameState) return;
+  const pls=gameState.players, ids=Object.keys(pls);
+  $('playerList').innerHTML=ids.map(id=>`<li><div class="dot"></div><span>${pls[id].name}</span>${pls[id].isHost?'<span class="host-tag">HOST</span>':''}</li>`).join('');
+  if(isHost){
+    $('hostControls').style.display='block'; $('guestWait').style.display='none';
+    $('startBtn').disabled=ids.length<2;
+    $('startBtn').textContent=ids.length<2?`WAITING (${ids.length}/2 min)`:'START MISSION';
+  }
+}
+
+function startGame(){
+  if(!isHost) return;
+  Object.values(gameState.players).forEach(p=>p.money=0);
+  gameState.phase='playing'; gameState.timeLeft=gameState.duration;
+  saveState(); broadcast({type:'start'}); startLocalGame();
+}
+
+function startLocalGame(){
+  show('gameScreen'); $('hudName').textContent=myName.toUpperCase();
+  spinning=false; pendingOutcome=null;
+  drawWheel(0); initFlappy();
+  if(isHost){
+    gameInterval=setInterval(()=>{
+      gameState=JSON.parse(localStorage.getItem(stateKey));
+      gameState.timeLeft--;
+      saveState(); broadcast({type:'update'}); renderGame();
+      if(gameState.timeLeft<=0) endGame();
+    },1000);
+  } else {
+    gameInterval=setInterval(()=>{
+      gameState=JSON.parse(localStorage.getItem(stateKey));
+      renderGame();
+      if(gameState&&gameState.phase==='ended'){ clearInterval(gameInterval); showEnd(); }
+    },500);
+  }
+  renderGame();
+}
+
+function endGame(){
+  clearInterval(gameInterval); stopFlappy();
+  gameState.phase='ended'; saveState();
+  broadcast({type:'end'}); showEnd();
+}
+
+function renderGame(){
+  if(!gameState) return;
+  const me=gameState.players[myId]; if(!me) return;
+  $('hudMoney').textContent=fmtM(me.money);
+  $('hudTimer').textContent=fmt(gameState.timeLeft||0);
+  const canSpin=!spinning&&(me.money||0)>=150;
+  $('spinBtn').disabled=!canSpin;
+  $('spinBtn').textContent=spinning?'🎰 SPINNING...':`🎰 BUY SPIN — $150${(me.money||0)<150?' (need more $)':''}`;
+  const sorted=Object.entries(gameState.players).sort((a,b)=>b[1].money-a[1].money);
+  $('lbRows').innerHTML=sorted.map(([id,p],i)=>`
+    <div class="lb-row${id===myId?' me':''}">
+      <div class="rank">#${i+1}</div><div class="lb-name">${p.name}</div>
+      <div class="lb-money">${fmtM(p.money)}</div>
+    </div>`).join('');
+}
+
+const FC=$('flappyCanvas'), fctx=FC.getContext('2d');
+const FW=400,FH=240,GRAV=0.45,FLAP=-7,PSPEED=2.5,PGAP=70,PINT=90;
+
+function initFlappy(){
+  flappyState={ bird:{y:FH/2,vy:0,x:70,r:12}, pipes:[], alive:true, started:false, score:0, timer:0 };
+  if(flappyLoop) cancelAnimationFrame(flappyLoop);
+  drawFlappy();
+}
+function stopFlappy(){ if(flappyLoop) cancelAnimationFrame(flappyLoop); flappyLoop=null; }
+function flap(){
+  if(!flappyState) return;
+  if(!flappyState.started){ flappyState.started=true; runFlappy(); return; }
+  if(!flappyState.alive){ initFlappy(); return; }
+  flappyState.bird.vy=FLAP;
+}
+function runFlappy(){ updateFlappy(); drawFlappy(); if(gameState&&gameState.phase==='playing') flappyLoop=requestAnimationFrame(runFlappy); }
+function updateFlappy(){
+  const f=flappyState;
+  f.bird.vy+=GRAV; f.bird.y+=f.bird.vy; f.timer++;
+  if(f.timer>=PINT){ f.timer=0; const top=40+Math.random()*(FH-PGAP-60); f.pipes.push({x:FW,top,scored:false}); }
+  f.pipes=f.pipes.filter(p=>p.x>-40);
+  f.pipes.forEach(p=>{ p.x-=PSPEED; if(!p.scored&&p.x+20<f.bird.x-f.bird.r){ p.scored=true; f.score++; earnMoney(50); } });
+  if(f.bird.y+f.bird.r>FH||f.bird.y-f.bird.r<0){ f.alive=false; return; }
+  for(const p of f.pipes){
+    if(f.bird.x+f.bird.r>p.x&&f.bird.x-f.bird.r<p.x+24){
+      if(f.bird.y-f.bird.r<p.top||f.bird.y+f.bird.r>p.top+PGAP){ f.alive=false; return; }
+    }
+  }
+}
+function drawFlappy(){
+  const f=flappyState;
+  fctx.clearRect(0,0,FW,FH);
+  fctx.fillStyle='#071218'; fctx.fillRect(0,0,FW,FH);
+  fctx.strokeStyle='rgba(0,255,136,0.04)'; fctx.lineWidth=1;
+  for(let x=0;x<FW;x+=20){fctx.beginPath();fctx.moveTo(x,0);fctx.lineTo(x,FH);fctx.stroke();}
+  for(let y=0;y<FH;y+=20){fctx.beginPath();fctx.moveTo(0,y);fctx.lineTo(FW,y);fctx.stroke();}
+  f.pipes.forEach(p=>{
+    fctx.fillStyle='#0a2a1a'; fctx.strokeStyle='#00ff88'; fctx.lineWidth=1;
+    fctx.fillRect(p.x,0,24,p.top); fctx.strokeRect(p.x,0,24,p.top);
+    fctx.fillRect(p.x,p.top+PGAP,24,FH-p.top-PGAP); fctx.strokeRect(p.x,p.top+PGAP,24,FH-p.top-PGAP);
+    fctx.fillStyle='#00ff88'; fctx.fillRect(p.x-3,p.top-6,30,6); fctx.fillRect(p.x-3,p.top+PGAP,30,6);
+  });
+  if(f.alive){
+    const ang=Math.max(-0.5,Math.min(0.5,f.bird.vy*0.06));
+    fctx.save(); fctx.translate(f.bird.x,f.bird.y); fctx.rotate(ang);
+    fctx.fillStyle='#ffe600'; fctx.beginPath(); fctx.arc(0,0,f.bird.r,0,Math.PI*2); fctx.fill();
+    fctx.fillStyle='#ffaa00'; fctx.beginPath(); fctx.arc(4,-2,5,0,Math.PI*2); fctx.fill();
+    fctx.fillStyle='#050a0e'; fctx.beginPath(); fctx.arc(6,-3,2,0,Math.PI*2); fctx.fill();
+    fctx.restore();
+  }
+  fctx.fillStyle='rgba(0,255,136,0.5)'; fctx.font='600 14px "Share Tech Mono"'; fctx.fillText(`PIPES: ${f.score}`,8,20);
+  if(!f.alive){
+    fctx.fillStyle='rgba(255,51,102,0.7)'; fctx.font='700 18px "Orbitron"'; fctx.textAlign='center';
+    fctx.fillText('FLATLINED',FW/2,FH/2-10); fctx.font='12px "Share Tech Mono"'; fctx.fillStyle='#aaa';
+    fctx.fillText('TAP TO RESPAWN',FW/2,FH/2+14); fctx.textAlign='left';
+  } else if(!f.started){
+    fctx.fillStyle='rgba(0,255,136,0.7)'; fctx.font='700 14px "Orbitron"'; fctx.textAlign='center';
+    fctx.fillText('TAP TO START',FW/2,FH/2); fctx.textAlign='left';
+  }
+}
+function earnMoney(amt){
+  const raw=localStorage.getItem(stateKey); if(!raw) return;
+  gameState=JSON.parse(raw); if(!gameState.players[myId]) return;
+  gameState.players[myId].money=(gameState.players[myId].money||0)+amt;
+  saveState(); broadcast({type:'update'}); addLog(`<span>+${fmtM(amt)}</span> from flappy`);
+}
+
+const WC=$('wheelCanvas'), wctx=WC.getContext('2d');
+const WCX=105,WCY=105,WR=100;
+let wheelAngle=0;
+
+function drawWheel(angle){
+  wctx.clearRect(0,0,210,210);
+  const total=OUTCOMES.reduce((s,o)=>s+o.pct,0);
+  let start=angle;
+  OUTCOMES.forEach(o=>{
+    const sweep=(o.pct/total)*Math.PI*2;
+    wctx.beginPath(); wctx.moveTo(WCX,WCY); wctx.arc(WCX,WCY,WR,start,start+sweep); wctx.closePath();
+    wctx.fillStyle=o.color; wctx.fill(); wctx.strokeStyle='#050a0e'; wctx.lineWidth=1.5; wctx.stroke();
+    const mid=start+sweep/2;
+    const lx=WCX+Math.cos(mid)*68, ly=WCY+Math.sin(mid)*68;
+    wctx.save(); wctx.translate(lx,ly); wctx.rotate(mid+Math.PI/2);
+    wctx.fillStyle='rgba(255,255,255,0.85)'; wctx.font='bold 6.5px "Share Tech Mono"'; wctx.textAlign='center';
+    wctx.fillText(o.short,0,0); wctx.restore();
+    start+=sweep;
+  });
+  wctx.beginPath(); wctx.arc(WCX,WCY,13,0,Math.PI*2);
+  wctx.fillStyle='#050a0e'; wctx.fill(); wctx.strokeStyle='#00ff88'; wctx.lineWidth=2; wctx.stroke();
+}
+
+function pickOutcome(){
+  const r=Math.random()*100;
+  return cumulative.find(o=>r<=o.cum)||cumulative[cumulative.length-1];
+}
+
+function buySpin(){
+  if(spinning) return;
+  const raw=localStorage.getItem(stateKey); if(!raw) return;
+  gameState=JSON.parse(raw);
+  const me=gameState.players[myId];
+  if((me.money||0)<150){ addLog('Not enough money!','bad'); return; }
+  me.money-=150; saveState(); broadcast({type:'update'});
+  spinWheel();
+}
+
+function spinWheel(){
+  spinning=true; $('spinBtn').disabled=true;
+  $('spinResult').textContent='SPINNING...'; $('spinResult').style.color='#aaa';
+  const outcome=pickOutcome();
+  const total=100; let segStart=0;
+  for(const o of OUTCOMES){ if(o.id===outcome.id) break; segStart+=o.pct; }
+  const segMid=segStart+outcome.pct/2;
+  const targetAngle=-Math.PI/2-(segMid/total)*Math.PI*2;
+  const spins=5+Math.floor(Math.random()*5);
+  const finalAngle=targetAngle+spins*Math.PI*2;
+  const startAngle=wheelAngle;
+  const dur=3200+Math.random()*900;
+  const t0=performance.now();
+  function ease(t){ return 1-Math.pow(1-t,4); }
+  function frame(now){
+    const t=Math.min((now-t0)/dur,1);
+    wheelAngle=startAngle+(finalAngle-startAngle)*ease(t);
+    drawWheel(wheelAngle);
+    if(t<1){ requestAnimationFrame(frame); return; }
+    wheelAngle=finalAngle; drawWheel(wheelAngle);
+    spinning=false; applyOutcome(outcome);
+  }
+  requestAnimationFrame(frame);
+}
+
+function showResult(txt,color){
+  const el=$('spinResult');
+  el.textContent=txt; el.style.color=color;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+
+function applyOutcome(outcome){
+  const raw=localStorage.getItem(stateKey); if(!raw) return;
+  gameState=JSON.parse(raw);
+  const me=gameState.players[myId];
+  const others=Object.entries(gameState.players).filter(([id])=>id!==myId);
+  if(outcome.needsTarget){
+    if(others.length===0){ showResult('NO TARGETS — wasted','#555'); addLog('Spun but no targets','warn'); renderGame(); return; }
+    pendingOutcome=outcome; openTargetModal(outcome); return;
+  }
+  if(outcome.id==='triple'){ me.money=(me.money||0)*3; saveState(); broadcast({type:'update'}); showResult('💎 TRIPLED!','#ff8800'); addLog('<span>TRIPLED</span> your money!','warn'); }
+  else if(outcome.id==='double'){ me.money=(me.money||0)*2; saveState(); broadcast({type:'update'}); showResult('💚 DOUBLED!','#00ff88'); addLog('<span>DOUBLED</span> your money!'); }
+  else if(outcome.id==='bust'){ me.money=0; saveState(); broadcast({type:'update'}); showResult('💀 WIPED OUT','#ff3366'); addLog('<span>LOST EVERYTHING</span>!','bad'); }
+  else if(outcome.id==='grand'){ me.money=(me.money||0)+1000; saveState(); broadcast({type:'update'}); showResult('💵 +$1,000!','#ffe600'); addLog('<span>+$1,000</span> from wheel!'); }
+  else if(outcome.id==='respin'){ showResult('🔄 Free Respin!','#44aaff'); addLog('<span>FREE RESPIN</span>!','warn'); renderGame(); setTimeout(()=>spinWheel(),900); return; }
+  else { showResult('⬛ Nothing...','#444'); addLog('Spun — nothing happened'); }
+  renderGame();
+}
+
+function openTargetModal(outcome){
+  const titles={ steal:'💀 CHOOSE VICTIM', swap:'🔀 WHO TO SWAP WITH?', distract:'🌀 WHO TO DISTRACT?' };
+  const subs={ steal:'Steal 30% of their wallet', swap:'Swap your balance with theirs', distract:'Spam their flappy screen' };
+  $('targetModalTitle').textContent=titles[outcome.id]||'CHOOSE TARGET';
+  $('targetModalSub').textContent=subs[outcome.id]||'';
+  const others=Object.entries(gameState.players).filter(([id])=>id!==myId);
+  $('targetList').innerHTML=others.map(([id,p])=>`
+    <button class="target-btn" onclick="execOnTarget('${id}')">
+      <span>${p.name}</span><span class="t-money">${fmtM(p.money)}</span>
+    </button>`).join('');
+  $('targetModal').classList.add('active');
+}
+
+function closeTargetModal(){ $('targetModal').classList.remove('active'); pendingOutcome=null; renderGame(); }
+
+function execOnTarget(tid){
+  $('targetModal').classList.remove('active');
+  if(!pendingOutcome) return;
+  const outcome=pendingOutcome; pendingOutcome=null;
+  const raw=localStorage.getItem(stateKey); if(!raw) return;
+  gameState=JSON.parse(raw);
+  const me=gameState.players[myId], target=gameState.players[tid];
+  if(!target){ renderGame(); return; }
+  if(outcome.id==='steal'){
+    const stolen=Math.floor((target.money||0)*0.3);
+    target.money=Math.max(0,(target.money||0)-stolen); me.money=(me.money||0)+stolen;
+    saveState(); broadcast({type:'update'}); showResult(`💀 STOLE ${fmtM(stolen)} from ${target.name}`,'#ff3366'); addLog(`<span>STOLE</span> ${fmtM(stolen)} from ${target.name}`);
+  } else if(outcome.id==='swap'){
+    const myM=me.money||0; me.money=target.money||0; target.money=myM;
+    saveState(); broadcast({type:'update'}); showResult(`🔀 SWAPPED with ${target.name}`,'#00cfff'); addLog(`<span>SWAPPED</span> wallets with ${target.name}`,'warn');
+  } else if(outcome.id==='distract'){
+    saveState(); broadcast({type:'update'}); broadcast({type:'distract',target:tid});
+    showResult(`🌀 DISTRACTED ${target.name}`,'#cc44ff'); addLog(`<span>DISTRACTED</span> ${target.name}`,'warn');
+  }
+  renderGame();
+}
+
+function triggerDistract(){
+  if(distractActive) return; distractActive=true;
+  const wrap=$('flappyWrap'); let count=0;
+  const iv=setInterval(()=>{
+    const el=document.createElement('div');
+    el.className='distraction';
+    el.style.top=(10+Math.random()*190)+'px';
+    el.textContent=DISTRACTORS[Math.floor(Math.random()*DISTRACTORS.length)];
+    el.style.fontSize=(1.2+Math.random()*1.2)+'rem';
+    wrap.appendChild(el); setTimeout(()=>el.remove(),2400);
+    if(++count>=12){ clearInterval(iv); distractActive=false; }
+  },190);
+  addLog(`You're being <span>DISTRACTED!</span>`,'bad');
+}
+
+function showEnd(){
+  clearInterval(gameInterval); stopFlappy();
+  const sorted=Object.entries(gameState.players).sort((a,b)=>b[1].money-a[1].money);
+  const myRank=sorted.findIndex(([id])=>id===myId)+1;
+  const barClass=(i)=>i===0?'p1':i===1?'p2':i===2?'p3':'prest';
+  const order=sorted.length>=3?[sorted[1],sorted[0],sorted[2],...sorted.slice(3)]:[...sorted].reverse();
+  $('podium').innerHTML=order.map(([id,p])=>{
+    const r=sorted.findIndex(([sid])=>sid===id);
+    return `<div class="podium-spot"><div class="podium-name">${p.name}</div><div class="podium-money">${fmtM(p.money)}</div><div class="podium-bar ${barClass(r)}">#${r+1}</div></div>`;
+  }).join('');
+  const labels=['🥇 WINNER','🥈 2nd','🥉 3rd','4th','5th','6th','7th','8th','9th','10th'];
+  $('rankMsg').innerHTML=`You finished: <span>${labels[myRank-1]||myRank+'th'}</span>`;
+  show('endScreen');
+}
+
+function resetGame(){
+  clearInterval(gameInterval); stopFlappy();
+  gameState=null; roomCode=''; myId=''; myName=''; isHost=false;
+  spinning=false; pendingOutcome=null;
+  if(channel){ channel.close(); channel=null; }
+  $('playerName').value=''; $('joinCode').value='';
+  show('lobbyScreen');
+}
+
+drawWheel(0);
+</script>
+</body>
+</html>
